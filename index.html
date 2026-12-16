@@ -185,7 +185,8 @@ function geomAt(x,j,tau){const S=ST.S,sd=ST.seed,
 // et ses rayures se forment et se défont (vitesse). Ces réglages et la graine viennent du JSON de Claude (« rayures »), tirés au hasard à chaque vidéo.
 let RY={graine:7,vitesse:1,ondulation:1,montee:.5,src:"soir"};
 const ryDuSoir=e=>{const r=rng(e*104729+11);return{graine:7+13*(e-1),vitesse:r1(.7+.6*r()),ondulation:r1(.5+.8*r()),montee:r1(.2+.7*r()),src:"soir"}};
-function cellAt(n,T){const i=n%COLS,j=(n/COLS)|0,v=RY.vitesse,tau=T*.02*v,y=j+T*.16*RY.montee*v,
+const RYK=4;   // micro-vidéos : les rayures bougent 4 fois plus vite que dans les méditations (Etienne, 2026-12-16 : « 3 à 5 fois »)
+function cellAt(n,T){T*=RYK;const i=n%COLS,j=(n/COLS)|0,v=RY.vitesse,tau=T*.02*v,y=j+T*.16*RY.montee*v,
     sw=RY.ondulation*ST.S*.32*(vn(i*.05+ST.seed*.37,y*.03-tau*.8)-.5)*2+RY.ondulation*1.2*(vn(i*.13+5,y*.09+tau*1.7)-.5)*2;
   return geomAt(i+sw,y,tau)}
 const TEX=new Float32Array(NC);for(let j=0,n=0;j<ROWS;j++)for(let i=0;i<COLS;i++,n++)TEX[n]=.84+.16*vn(i*.15+5,j*.12);
@@ -247,8 +248,8 @@ function segAt(T){const S=PL.S;let i=0;while(i<S.length-1&&S[i+1].t<=T)i++;const
   if(pv&&T<pv.t+pv.d){const[a]=fr(pv,T),[b]=fr(s,T);return{A:info(pv.c,a),B:info(s.c,b),e:ease((T-s.t)/XF),s}}
   const[a,b,x]=fr(s,T);return{A:info(s.c,a),B:info(s.c,b),e:x,s}}
 const bAt=T=>T<PL.TB?0:breath(T-PL.TB);
-// 0 → 1 : les rayures sortent d'elle en 12 s et prennent l'écran ; elles y rentrent en 10 s avant les phrases de fin
-const spread=T=>T<PL.t0s?0:T<PL.TE-10?1-Math.pow(1-clamp((T-PL.t0s)/12),2.2):1-ease((T-(PL.TE-10))/10);
+// 0 → 1 : les rayures sortent d'elle en 15 s et prennent l'écran ; elles y rentrent en 10 s avant les phrases de fin
+const spread=T=>T<PL.t0s?0:T<PL.TE-10?1-Math.pow(1-clamp((T-PL.t0s)/15),2.2):1-ease((T-(PL.TE-10))/10);
 const onHer=T=>1-sm(0,.55,spread(T));
 const glowAt=T=>sm(PL.TV,PL.TV+3,T)*(1-sm(PL.TV+9,PL.TV+13,T));
 function stripes(n,b,p,T){const w=.9+.18*b,R=p*(DVM+9),gw=grow(R,DV[n]);if(gw<=0)return 0;return pel(cellAt(n,T),gw*w)}
@@ -287,11 +288,15 @@ function layer(text,S,a,op=.96,mark=false){const L=lay(text,S),last=L[L.length-1
 const norm=s=>cleanText(s).toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
 let LY=[];
 // la ligne de progression : une rangée de croix au-dessus de l'accroche, qui s'allument de gauche à droite (aucun texte ne la touche)
-const PR=27,PC0=12,PC1=65;
+let PR=20;const PC0=12,PC1=65;   // PR suit le haut de l'accroche (texts)
 const dureeTxt=L=>L<76?"1 min":L<=95?"1 min 30":Math.round(L/60)+" min";
 // une accroche de plus de deux lignes passe en plus petit, pour que la ligne « visualisation… » reste au-dessus de la panthère
 const HOOKP={font:'500 52px "Plus Jakarta Sans"',kfont:'italic 500 70px "Cormorant Garamond"',row:41,step:5,maxW:860};
-function texts(){if(!V||!PL)return;const hook=V.accroche||" ",HK=lay(hook,HOOK).length>2?HOOKP:HOOK,hl=lay(hook,HK),H2=hl[hl.length-1].row+(HK===HOOK?7:6);
+// l'accroche est calée par le bas : la ligne « visualisation… » reste à la rangée 44, trois rangées au-dessus de la panthère debout (rangée 47, clip 6)
+const H2=44;
+function texts(){if(!V||!PL)return;const hook=V.accroche||" ",H0=lay(hook,HOOK).length>2?HOOKP:HOOK,n=lay(hook,H0).length,
+    HK={...H0,row:H2-(H0===HOOK?7:6)-(n-1)*H0.step+Math.round((n-1)*H0.step/2)},hl=lay(hook,HK);
+  PR=Math.min(20,hl[0].row-7);
   // chaque ligne reste écrite pendant son silence : le texte qui reste se lit les yeux ouverts (RECHERCHE-MICRO.md)
   const subs=V.lignes.map((l,i)=>{const s=PL.st[i],e=i+1<PL.st.length?PL.st[i+1]-.15:PL.L-.4;return layer(l.t,SUB,fade(s-.05,Math.max(e,s+.8),.35),.92)});
   LY=[{...layer(hook,HK,()=>1),op:T=>.96-.4*sm(7.5,9,T)},{...layer("visualisation de manifestation · "+dureeTxt(PL.L),{font:SUBL,row:H2,step:4,maxW:840},()=>1,.78,true),op:T=>.78-.28*sm(7.5,9,T)},...subs]}
@@ -458,7 +463,7 @@ Des femmes entrepreneuses, dans le développement personnel, qui veulent manifes
 LE FORMAT (le seul)
 1. Le cadre, 2 ou 3 phrases courtes, presque les mêmes à chaque vidéo pour qu'on le reconnaisse : elle est dans la vie qu'elle veut, elle a tout réussi, son objectif est atteint, tout s'est bien passé, elle vit cette vie maintenant. Par exemple : « Tu es dans la vie que tu veux. Tu as tout réussi. Ton objectif est atteint. »
 2. La situation, 1 phrase : un moment très précis et concret de cette vie, différent à chaque vidéo. Par exemple : « Aujourd'hui, tu vas à la salle de sport. » ou « Ce soir, tu dînes avec tes amies. »
-3. Les détails, 6 à 9 lignes, le cœur de la vidéo : la voix guide vers un détail précis à la fois, souvent par une question courte, puis laisse un silence pour qu'elle voie le détail et l'ajoute elle-même. À quoi elle ressemble, comment elle se tient, comment elle est habillée, la couleur, la matière, la marque de ses vêtements, ce qu'elle a avec elle, le lieu, la lumière, un son, une odeur, une personne, ce qu'elle ressent dans son corps. Change les détails d'une vidéo à l'autre.
+3. Les détails, 6 à 9 lignes, le cœur de la vidéo : on part du plus large et on va, ligne après ligne, vers le plus petit détail, comme quand on entre dans une scène. D'abord le lieu en entier quand elle y entre (la pièce, la lumière, l'ambiance, le son), puis les personnes autour et ce qui s'y passe, puis elle-même (son allure, sa posture, sa tenue, sa couleur et sa marque, ce qu'elle a avec elle), et pour finir un tout petit détail sensoriel, si précis qu'elle peut presque le toucher (une texture sous ses doigts, une odeur, la sensation d'un objet dans sa main, la température). Chaque ligne guide vers un détail, souvent par une question courte, puis un silence pour qu'elle le voie et l'ajoute elle-même. Change les détails d'une vidéo à l'autre.
 4. La fin, 2 lignes : une phrase en « je » qu'elle peut se redire (par exemple « Je suis cette femme. »), avec "fort": true, puis une dernière phrase qui l'invite à garder cette image et à faire aujourd'hui une chose qui l'en rapproche.
 
 LA CHARTE (Brian Tracy, à suivre à la lettre)
@@ -470,7 +475,7 @@ LA CHARTE (Brian Tracy, à suivre à la lettre)
 
 LE RYTHME
 - 11 à 15 lignes, 70 à 110 mots dits en tout (environ 0,5 s par mot).
-- "pause" = le silence après la ligne, en secondes : 1 à 2 après le cadre et la situation, 3 à 6 après une question de détail (le temps de voir et d'ajouter), 4 à 6 après la phrase en « je », 2 après la dernière.
+- "pause" = le silence après la ligne, en secondes : 1 à 2 après le cadre et la situation, 3 à 6 après une question de détail (le temps de voir et d'ajouter), 5 à 6 après le plus petit détail, 4 à 6 après la phrase en « je », 2 après la dernière.
 - Voix et silences compris, la vidéo dure entre 65 et 85 secondes.
 
 L'ACCROCHE
@@ -498,9 +503,11 @@ async function niveau(T){let mdb=0;try{const L_=await loudness(T);if(L_>-60)mdb=
 async function encoder(T,onP){if(!window.VideoEncoder||!window.AudioEncoder||!window.Mp4Muxer)return null;
   const fps=30,sr=48000,vbr=8e6;let vc=null,au=null;
   for(const c of["avc1.640028","avc1.4d0028","avc1.42e028"]){try{if((await VideoEncoder.isConfigSupported({codec:c,width:W,height:H,bitrate:vbr,framerate:fps})).supported){vc=c;break}}catch(e){}}
-  for(const[c,m]of[["mp4a.40.2","aac"],["opus","opus"]]){try{if((await AudioEncoder.isConfigSupported({codec:c,sampleRate:sr,numberOfChannels:2,bitrate:192000})).supported){au=[c,m];break}}catch(e){}}
+  // AAC seulement : l'Opus dans un MP4 est muet sur iPhone, Mac (QuickTime) et dans certaines applis ; sans AAC, on enregistre en temps réel
+  for(const[c,m]of[["mp4a.40.2","aac"]]){try{if((await AudioEncoder.isConfigSupported({codec:c,sampleRate:sr,numberOfChannels:2,bitrate:192000})).supported){au=[c,m];break}}catch(e){}}
   if(!vc||!au)return null;
   onP(0,"Mixage du son…");const mdb=await niveau(T),oc=new OfflineAudioContext(2,Math.ceil(T*sr),sr);graph(oc,[oc.destination],0,mdb,T);const ab=await oc.startRendering();
+  {let pk=0;const d=ab.getChannelData(0);for(let i=0;i<d.length;i+=64)pk=Math.max(pk,Math.abs(d[i]));if(pk<1e-3)throw new Error("le son du mixage est vide (voix et musique)")}
   const target=new Mp4Muxer.ArrayBufferTarget(),mux=new Mp4Muxer.Muxer({target,video:{codec:"avc",width:W,height:H,frameRate:fps},audio:{codec:au[1],numberOfChannels:2,sampleRate:sr},fastStart:"in-memory",firstTimestampBehavior:"offset"});
   let err=null;const ve=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:e=>err=e});ve.configure({codec:vc,width:W,height:H,bitrate:vbr,framerate:fps,avc:{format:"avc"}});
   const ae=new AudioEncoder({output:(c,m)=>mux.addAudioChunk(c,m),error:e=>err=e});ae.configure({codec:au[0],sampleRate:sr,numberOfChannels:2,bitrate:192000});
@@ -513,13 +520,13 @@ async function encoder(T,onP){if(!window.VideoEncoder||!window.AudioEncoder||!wi
   await ve.flush();await ae.flush();if(err)throw err;mux.finalize();return{blob:new Blob([target.buffer],{type:"video/mp4"}),ext:"mp4",mdb,son:au[1]}}
 const pickMime=()=>['video/mp4;codecs="avc1.42E01E,mp4a.40.2"',"video/mp4;codecs=avc1","video/mp4","video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"].find(m=>{try{return MediaRecorder.isTypeSupported(m)}catch(e){return false}})||"";
 async function tempsReel(T,onP){if(!window.MediaRecorder||!cv.captureStream)throw new Error("ce navigateur ne sait pas fabriquer de vidéo : essaie Chrome ou Safari récent");
-  const ctx=ac();await ctx.resume();onP(0,"Mesure du niveau…");const mdb=await niveau(T);let wl=null;try{wl=await navigator.wakeLock.request("screen")}catch(e){}
+  const ctx=ac();await ctx.resume();if(ctx.state!=="running")throw new Error("le son est bloqué par le navigateur : touche « Créer la vidéo » encore une fois");onP(0,"Mesure du niveau…");const mdb=await niveau(T);let wl=null;try{wl=await navigator.wakeLock.request("screen")}catch(e){}
   render(0);const dest=ctx.createMediaStreamDestination(),gr=graph(ctx,[ctx.destination,dest],0,mdb,T),vs=cv.captureStream(30),st=new MediaStream([...vs.getVideoTracks(),...dest.stream.getAudioTracks()]),mime=pickMime();
   let r;try{r=new MediaRecorder(st,mime?{mimeType:mime,videoBitsPerSecond:8e6,audioBitsPerSecond:192000}:undefined)}catch(e){r=new MediaRecorder(st)}
   const chunks=[];r.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};const done=new Promise(z=>r.onstop=z);r.start(1000);
   await new Promise(res=>{const iv=setInterval(()=>{const t=Math.max(0,ctx.currentTime-gr.t0);render(Math.min(t,T));onP(t/T,`Enregistrement en temps réel ${fmt(t)} / ${fmt(T)} · garde l’onglet ouvert`);if(t>=T||rec.cancel){clearInterval(iv);res()}},1000/30)});
   r.stop();await done;kill(gr);vs.getTracks().forEach(x=>x.stop());try{wl&&wl.release()}catch(e){}
-  if(rec.cancel)return"stop";const type=(r.mimeType||mime||"video/webm").split(";")[0];return{blob:new Blob(chunks,{type}),ext:type.includes("mp4")?"mp4":"webm",mdb}}
+  if(rec.cancel)return"stop";const full=r.mimeType||mime||"video/webm",type=full.split(";")[0];return{blob:new Blob(chunks,{type}),ext:type.includes("mp4")?"mp4":"webm",mdb,son:/mp4a|aac/i.test(full)?"aac":/opus/i.test(full)||type.includes("webm")?"opus":"?"}}
 async function telecharge(blob,name){
   if(DL){try{await DL.save({filename:name,data:blob});return true}catch(e){return false}}
   const a=document.createElement("a"),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),6e4);return true}
@@ -542,12 +549,14 @@ async function creer(v){await choisir(VIDS.indexOf(v));await prepare(v);
   try{let r=await encoder(PL.L,onP);if(r===null)r=await tempsReel(PL.L,onP);if(r==="stop"){$("xst").textContent="Fabrication arrêtée.";return false}
     const name=`manifestation-1min-${slug(v.titre)}-${jour()}.${r.ext}`;$("outVid").src=URL.createObjectURL(r.blob);$("res").hidden=false;
     const ok=await telecharge(r.blob,name);v.fait=true;ajouteHist(v);showVids();
-    $("xst").textContent=`Prête : ${name}, ${(r.blob.size/1048576).toFixed(1)} Mo, ${fmt(PL.L)}, son ${r.mdb>0?"+":""}${r.mdb.toFixed(1)} dB.`;$("dls").textContent=ok?"Téléchargée.":"Appui long sur la vidéo pour l’enregistrer.";
-    if(r.son==="opus")$("dls").textContent+=" Son en Opus (ce navigateur ne sait pas faire l’AAC) : si TikTok ou Instagram la refuse, crée-la dans Chrome sur ordinateur ou Safari.";return true}
+    $("xst").textContent=`Prête : ${name}, ${(r.blob.size/1048576).toFixed(1)} Mo, ${fmt(PL.L)}, son ${r.son==="aac"?"AAC":r.son==="opus"?"Opus":""} ${r.mdb>0?"+":""}${r.mdb.toFixed(1)} dB.`;$("dls").textContent=ok?"Téléchargée.":"Appui long sur la vidéo pour l’enregistrer.";
+    if(r.son==="opus")$("dls").textContent+=" Attention : le son est en Opus, muet sur iPhone et dans QuickTime (ce navigateur ne sait pas faire d’AAC). Crée plutôt les vidéos dans Safari ou dans Chrome sur Mac ou PC.";
+    else if(r.ext==="webm")$("dls").textContent+=" Fichier WebM (ce navigateur ne sait pas faire de MP4 avec son AAC) : pour Instagram, crée-la plutôt dans Chrome ou Safari sur ordinateur.";return true}
   catch(e){console.error(e);$("xst").textContent="La vidéo n’a pas pu être fabriquée : "+(e.message||e);return false}
   finally{rec=null;render(pos);$("stop").hidden=true;$("prog").hidden=true;["exp","expAll"].forEach(i=>$(i).disabled=false)}}
-$("exp").onclick=()=>{if(V)creer(V)};
-$("expAll").onclick=async()=>{for(const v of VIDS.slice()){if(v.fait)continue;if(!await creer(v))break}};
+// le son est débloqué au clic : sinon Safari peut enregistrer la vidéo en silence
+$("exp").onclick=()=>{ac().resume();if(V)creer(V)};
+$("expAll").onclick=async()=>{ac().resume();for(const v of VIDS.slice()){if(v.fait)continue;if(!await creer(v))break}};
 $("stop").onclick=()=>{if(rec)rec.cancel=true};
 $("play").onclick=async()=>{if(play){stopPlay();return}if(!V)return;
   if(!V.voix){$("play").disabled=true;try{await prepare(V)}catch(e){return}finally{$("play").disabled=false}}
@@ -567,9 +576,8 @@ let rT=0;$("rep").addEventListener("input",()=>{clearTimeout(rT);rT=setTimeout((
 
 /* ---------- l'exemple du premier lancement (l'exemple d'Etienne : la salle de sport) ---------- */
 const EXEMPLE={titre:"À la salle de sport",scene:"Elle va à la salle de sport, dans la vie qu'elle a réussie.",accroche:"Manifeste ta vie réussie : tu vas à la salle de sport.",chemin:"repos",
-  lignes:[["Tu es dans la vie que tu veux.",1.2],["Tu as tout réussi. Ton objectif est atteint.",1.5],["Aujourd'hui, tu vas à la salle de sport.",2],["Regarde-toi entrer. À quoi ressembles-tu ?",4.5],
-    ["Comment te tiens-tu ? Tes épaules, ton regard.",4.5],["Comment es-tu habillée ? Quelle couleur, quelle marque ?",5],["Qu'as-tu dans ton sac ?",4],["La salle est lumineuse. Quelle musique entends-tu ?",4.5],
-    ["Ton corps est fort. Tu le sens à chaque mouvement.",4],["Tu es fière de toi, et calme.",3],["Je suis cette femme.",5,true],["Garde cette image, et fais aujourd'hui un pas vers elle.",2]].map(([texte,pause,fort])=>({texte,pause,fort})),
+  lignes:[["Tu es dans la vie que tu veux.",1.2],["Tu as tout réussi. Ton objectif est atteint.",1.5],["Aujourd'hui, tu vas à la salle de sport.",2],["Tu entres. La salle est grande et lumineuse.",4],["Quelle musique entends-tu ?",4],["Qui est là, autour de toi ?",4],
+    ["Regarde-toi. Comment te tiens-tu ?",4.5],["Comment es-tu habillée ? Quelle couleur, quelle marque ?",5],["Pose la main sur la barre. Sens le métal frais sous tes doigts.",5.5],["Tu es fière de toi, et calme.",3],["Je suis cette femme.",5,true],["Garde cette image, et fais aujourd'hui un pas vers elle.",2]].map(([texte,pause,fort])=>({texte,pause,fort})),
   legende:"Visualisation de manifestation d'une minute : tu vas à la salle de sport, dans la vie que tu as réussie.\n\n#manifestation #visualisation #salledesport"};
 
 /* ---------- démarrage ---------- */
