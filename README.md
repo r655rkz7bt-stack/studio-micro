@@ -1,5 +1,7 @@
 # Studio micro panthère
 
+**Ouvrir le studio : https://r655rkz7bt-stack.github.io/studio-micro/**
+
 Studio de micro-visualisations de manifestation (vidéos d'une minute pour TikTok et Instagram), publié par GitHub Pages.
 
 1. **Copier le prompt** et le coller dans une IA (Claude, ChatGPT, Gemini).
