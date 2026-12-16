@@ -17,7 +17,8 @@ if (typeof window === "undefined") {
       const lourd = /\/(sopro|sopro-model|model)\//.test(u.pathname);
       let res = lourd ? await caches.match(r) : null;
       if (!res) {
-        res = await fetch(r);
+        // GitHub Pages fait garder les pages 10 min par le navigateur : on redemande toujours (léger, grâce à l'ETag), sauf le modèle
+        res = lourd ? await fetch(r) : await fetch(r, { cache: "no-cache" });
         if (lourd && res.status === 200) { const c = await caches.open(CACHE); await c.put(r, res.clone()); }
       }
       if (!res.status) return res;
