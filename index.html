@@ -72,6 +72,7 @@ ul.hist{margin:0;padding:0;list-style:none;display:grid;gap:3px;font-size:13px;c
 ul.hist li{display:grid;grid-template-columns:6.2em minmax(0,1fr);gap:8px}
 ul.hist b{font:12.5px ui-monospace,monospace;font-weight:400;color:var(--acc)}
 a.dl{color:var(--acc)}
+a.btn{display:inline-flex;align-items:center;text-decoration:none;border-radius:12px;padding:9px 14px;min-height:42px;background:var(--acc);color:#1a120b;font-weight:600}
 </style>
 </head>
 <body>
@@ -103,7 +104,7 @@ a.dl{color:var(--acc)}
     <div class="prog" id="vprog" hidden><i></i></div>
     <div class="row"><button id="exp" class="main">Créer la vidéo</button><button id="expAll">Créer tout le lot</button><button id="stop" hidden>Arrêter</button></div>
     <div class="prog" id="prog" hidden><i></i></div><p class="n" id="xst" role="status"></p>
-    <div id="res" hidden><video id="outVid" controls playsinline></video><p class="n" id="dls"></p></div>
+    <div id="res" hidden><video id="outVid" controls playsinline></video><div class="row"><a id="dlBtn" class="btn main" download>Télécharger la vidéo</a></div><p class="n" id="dls"></p></div>
     <label for="leg">Légende</label><textarea id="leg" rows="4" readonly></textarea>
     <div class="row"><button id="cop">Copier la légende</button></div>
     <p class="n">En publiant sur TikTok et Instagram, coche « contenu généré par IA » : la voix est une voix de synthèse.</p>
@@ -547,7 +548,7 @@ function showVids(){const box=$("vids");box.textContent="";VIDS.forEach((v,i)=>{
 async function creer(v){await choisir(VIDS.indexOf(v));await prepare(v);
   rec={cancel:false};$("stop").hidden=false;$("prog").hidden=false;["exp","expAll"].forEach(i=>$(i).disabled=true);const bar=$("prog").firstChild,onP=(f,t)=>{bar.style.width=(100*clamp(f)).toFixed(1)+"%";$("xst").textContent=t};
   try{let r=await encoder(PL.L,onP);if(r===null)r=await tempsReel(PL.L,onP);if(r==="stop"){$("xst").textContent="Fabrication arrêtée.";return false}
-    const name=`manifestation-1min-${slug(v.titre)}-${jour()}.${r.ext}`;$("outVid").src=URL.createObjectURL(r.blob);$("res").hidden=false;
+    const name=`manifestation-1min-${slug(v.titre)}-${jour()}.${r.ext}`;{const u=URL.createObjectURL(r.blob);$("outVid").src=u;$("dlBtn").href=u;$("dlBtn").download=name}$("res").hidden=false;
     const ok=await telecharge(r.blob,name);v.fait=true;ajouteHist(v);showVids();
     $("xst").textContent=`Prête : ${name}, ${(r.blob.size/1048576).toFixed(1)} Mo, ${fmt(PL.L)}, son ${r.son==="aac"?"AAC":r.son==="opus"?"Opus":""} ${r.mdb>0?"+":""}${r.mdb.toFixed(1)} dB.`;$("dls").textContent=ok?"Téléchargée.":"Appui long sur la vidéo pour l’enregistrer.";
     if(r.son==="opus")$("dls").textContent+=" Attention : le son est en Opus, muet sur iPhone et dans QuickTime (ce navigateur ne sait pas faire d’AAC). Crée plutôt les vidéos dans Safari ou dans Chrome sur Mac ou PC.";
