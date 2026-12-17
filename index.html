@@ -84,7 +84,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;border-radius:
 </div>
 <aside>
   <h1>Studio micro panthère</h1>
-  <p class="n">Version du 17/12 à 13:14</p>
+  <p class="n">Version du 17/12 à 13:30</p>
   <p class="intro">Une minute de visualisation de manifestation : la personne est déjà dans la vie qu’elle veut et vit une scène précise, avec des pauses pour ajouter ses détails. Tu copies le prompt, tu le colles dans une IA, tu recolles sa réponse ici : le studio fait la voix, le montage, les sous-titres, la panthère, les rayures et la musique, et sort la vidéo.</p>
 
   <section><h2>1. La voix</h2>
@@ -411,7 +411,8 @@ function poseVoix(){const v=V.voix;if(!v){A.voice=null;return}
    Choix d'Etienne le 2026-12-17 : la voix de son extrait, la version 1 rendue un peu plus expressive.
    Le carnet affiche un lien vers ce studio avec ?zonos=<adresse du serveur> : l'adresse est gardée dans ce navigateur.
    L'extrait de la voix reste dans ce navigateur (IndexedDB) et n'est envoyé qu'au serveur Colab. */
-const VIF=3;   // vivacité (« lively » du studio Zyphra = expressive.expressive), de 0 à 8 ; 3 = un peu plus expressif que la version 1
+// réglages choisis par Etienne le 2026-12-17 (version « C ») : plus vive, plus naturelle, débit 14 octets/s pour couper les longs silences entre les mots
+const ZR={controls:{"expressive.expressive":4,"delivery.conversational":2},condition_values:{speaking_rate:14},seed:11},VIF=JSON.stringify(ZR);
 const ZK="studio-micro-zonos",ZON={url:null,spk:null};
 try{const q=new URLSearchParams(location.search).get("zonos");if(q){localStorage.setItem(ZK,q.replace(/\/+$/,""));history.replaceState(null,"",location.pathname)}ZON.url=localStorage.getItem(ZK)}catch(e){}
 // un fichier audio ou vidéo en mono, à la fréquence voulue, coupé à max secondes
@@ -430,7 +431,7 @@ async function zClip(){const c=await IDB.get("zonos-clip");if(!c)throw new Error
 async function direZ(text){const c=await zClip(),key="zonos|"+c.id+"|"+VIF+"|"+text;try{const k=await IDB.get(key);if(k)return new Float32Array(k)}catch(e){}
   for(let essai=0;;essai++){
     if(!ZON.spk)ZON.spk=(await (await zPost("/v2/speakers",{speaker_audio_base64:b64(c.ab),label:"voix"})).json()).id;
-    try{const r=await zPost("/v2/generate",{text,language:"fr_fr",stream:false,format:"wav",speaker_embedding_id:ZON.spk,controls:{"expressive.expressive":VIF}});
+    try{const r=await zPost("/v2/generate",{text,language:"fr_fr",stream:false,format:"wav",speaker_embedding_id:ZON.spk,...ZR});
       const a=NDJLive._trim(await pcmDe(await r.arrayBuffer(),SR));if(!a.length)throw new Error("la voix n’a rien rendu pour « "+text+" »");
       try{await IDB.put(key,a.buffer.slice(0))}catch(e){}return a}
     catch(e){if(essai||!/unknown voice|speaker/i.test(e.message))throw e;ZON.spk=null}}}   // serveur relancé : on reclone l'extrait une fois
