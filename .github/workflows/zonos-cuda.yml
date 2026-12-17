@@ -22,11 +22,13 @@ jobs:
         run: |
           git clone -q https://github.com/Zyphra/zonos3-mini z && cd z && git checkout -q 77a3baf
           git submodule update -q --init --depth 1 servers/ggml/ggml third_party/zyphra-textnorm
-      - name: Compilation (T4, A100, L4, A10)
+      - name: Compilation (T4 ; le code PTX inclus tourne aussi sur les GPU plus récents)
         run: |
           export PATH=$HOME/.cargo/bin:$PATH
           cd z/servers/ggml
-          cmake -B b -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES="75;80;86;89" -DCMAKE_BUILD_TYPE=Release
+          # pas de pilote NVIDIA ici : on lie à la libcuda « stub » du toolkit, la vraie est celle de Colab
+          L="-L/usr/local/cuda/lib64/stubs -lcuda"
+          cmake -B b -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES=75 -DCMAKE_BUILD_TYPE=Release -DCMAKE_EXE_LINKER_FLAGS="$L" -DCMAKE_SHARED_LINKER_FLAGS="$L"
           cmake --build b -j4 --target zonos3-server
           mkdir -p /out && cp b/zonos3-server /out/ && find b/ggml -name 'libggml*.so*' -exec cp -P {} /out/ \;
           ls -la /out && tar czf /zonos3-server-cuda.tar.gz -C /out .
