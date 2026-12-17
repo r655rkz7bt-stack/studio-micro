@@ -84,7 +84,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;border-radius:
 </div>
 <aside>
   <h1>Studio micro panthère</h1>
-  <p class="n">Version du 17/12 à 23:00</p>
+  <p class="n">Version du 17/12 à 23:19</p>
   <p class="intro">Une minute de visualisation de manifestation : la personne est déjà dans la vie qu’elle veut et vit une scène précise, avec des pauses pour ajouter ses détails. Tu copies le prompt, tu le colles dans une IA, tu recolles sa réponse ici : le studio fait la voix, le montage, les sous-titres, la panthère, les rayures et la musique, et sort la vidéo.</p>
 
   <section><h2>1. La voix</h2>
@@ -318,7 +318,9 @@ function texts(){if(!V||!PL)return;const hook=V.accroche||" ",H0=lay(hook,HOOK).
   PR=Math.min(20,hl[0].row-7);
   // chaque ligne reste écrite pendant son silence : le texte qui reste se lit les yeux ouverts (RECHERCHE-MICRO.md)
   const subs=V.lignes.map((l,i)=>{const s=PL.st[i],e=i+1<PL.st.length?PL.st[i+1]-.15:PL.L-.4;return layer(l.t,SUB,fade(s-.05,Math.max(e,s+.8),.35),.92)});
-  LY=[{...layer(hook,HK,()=>1),op:T=>.96-.4*sm(7.5,9,T)},{...layer("visualisation de manifestation · "+dureeTxt(PL.L),{font:SUBL,row:H2,step:4,maxW:840},()=>1,.78,true),op:T=>.78-.28*sm(7.5,9,T)},...subs]}
+  // le titre disparaît en fondu entre 7,5 et 9 s (Etienne, 2026-12-17) : les croix qu'il masquait reviennent avec lui
+  const tOut=T=>1-sm(7.5,9,T);
+  LY=[{...layer(hook,HK,tOut),op:.96},{...layer("visualisation de manifestation · "+dureeTxt(PL.L),{font:SUBL,row:H2,step:4,maxW:840},tOut,.78,true),op:.78},...subs]}
 /* ---------- une image ---------- */
 const cv=$("c"),g=cv.getContext("2d");
 function render(T){if(!PL||!DV)return;const{A:FA,B:FB,e}=segAt(T),AA=LY.map(l=>l.a(T)),ON=LY.filter((l,k)=>AA[k]>0).map(l=>[l.m,l.a(T)]),p=spread(T),b=bAt(T),gl=glowAt(T),PA=.6*(1+.35*gl);
@@ -531,7 +533,7 @@ LE RYTHME
 - Voix et silences compris, la vidéo dure entre 65 et 85 secondes.
 
 L'ACCROCHE
-Écrite en grand dès la première image et pendant toute la vidéo : 6 à 12 mots, à « tu », au présent, avec le mot « manifeste » ou « manifestation », et la situation. Par exemple : « Manifeste ta vie réussie : tu vas à la salle de sport. »
+Écrite en grand dès la première image, pendant les huit premières secondes : 6 à 12 mots, à « tu », au présent, avec le mot « manifeste » ou « manifestation », et la situation. Par exemple : « Manifeste ta vie réussie : tu vas à la salle de sport. »
 
 LA LÉGENDE
 Elle commence par « Visualisation de manifestation d'une minute : » suivi de la situation en une phrase, puis une ligne vide, puis 3 mots-clés : #manifestation #visualisation et un mot-clé lié à la situation.
@@ -651,7 +653,7 @@ async function boot(){$("now").textContent="Chargement des clips…";$("omv").va
   let saved=null;try{saved=localStorage.getItem(RK)}catch(e){}
   if(!(saved&&lireReponse(saved,true))){VIDS=normalize({videos:[EXEMPLE]});$("mst").className="n";$("mst").textContent="Exemple chargé : colle une réponse de l’IA pour fabriquer les tiennes.";await choisir(0)}
   else $("rep").value=saved;
-  window.__m={render,PL:()=>PL,V:()=>V,VIDS:()=>VIDS,A,buildPrompt,lireReponse,prepare,creer,encoder,choisir,dire,MUS,hist,segAt,info}}
+  window.__m={render,PL:()=>PL,V:()=>V,VIDS:()=>VIDS,A,buildPrompt,lireReponse,prepare,creer,encoder,choisir,dire,MUS,hist,segAt,info,montre,niveau,graph}}
 boot();
 })();
 </script>
