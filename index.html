@@ -84,7 +84,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;border-radius:
 </div>
 <aside>
   <h1>Studio micro panthère</h1>
-  <p class="n">Version du 17/12 à 14:11</p>
+  <p class="n">Version du 17/12 à 14:43</p>
   <p class="intro">Une minute de visualisation de manifestation : la personne est déjà dans la vie qu’elle veut et vit une scène précise, avec des pauses pour ajouter ses détails. Tu copies le prompt, tu le colles dans une IA, tu recolles sa réponse ici : le studio fait la voix, le montage, les sous-titres, la panthère, les rayures et la musique, et sort la vidéo.</p>
 
   <section><h2>1. La voix</h2>
@@ -432,10 +432,11 @@ async function zPost(path,body){let r;
   catch(e){throw new Error("le serveur Colab ne répond pas : relance le carnet et clique le nouveau lien qu’il affiche")}
   if(!r.ok)throw new Error("serveur de voix, erreur "+r.status+" : "+(await r.text()).slice(0,200));return r}
 async function zClip(){const c=await IDB.get("zonos-clip");if(!c)throw new Error("choisis d’abord l’extrait de la voix (section 1)");return c}
-async function direZ(text){const c=await zClip(),key="zonos|"+c.id+"|"+SR+"|"+VIF+"|"+text;try{const k=await IDB.get(key);if(k)return new Float32Array(k)}catch(e){}
+async function direZ(text){const c=await zClip(),key="zonos|"+c.id+"|"+SR+"|fin…|"+VIF+"|"+text;try{const k=await IDB.get(key);if(k)return new Float32Array(k)}catch(e){}
   for(let essai=0;;essai++){
     if(!ZON.spk)ZON.spk=(await (await zPost("/v2/speakers",{speaker_audio_base64:b64(c.ab),label:"voix"})).json()).id;
-    try{const r=await zPost("/v2/generate",{text,language:"fr_fr",stream:false,format:"wav",speaker_embedding_id:ZON.spk,...ZR});
+    // « … » à la fin : sans lui, la voix coupe souvent son dernier mot (Etienne, 2026-12-17)
+    try{const r=await zPost("/v2/generate",{text:text+" …",language:"fr_fr",stream:false,format:"wav",speaker_embedding_id:ZON.spk,...ZR});
       const a=NDJLive._trim(await pcmDe(await r.arrayBuffer(),SR),SR);if(!a.length)throw new Error("la voix n’a rien rendu pour « "+text+" »");
       try{await IDB.put(key,a.buffer.slice(0))}catch(e){}return a}
     catch(e){if(essai||!/unknown voice|speaker/i.test(e.message))throw e;ZON.spk=null}}}   // serveur relancé : on reclone l'extrait une fois

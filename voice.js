@@ -55,15 +55,17 @@
     const ref = Float32Array.from(e).sort()[Math.floor(n * .95)] || 0; if (!ref) return a;
     let first = 0; while (first < n && e[first] < ref * .003) first++;
     let last = n - 1; while (last > first && e[last] < ref * .03) last--;  // seuil bas : la fin douce des mots reste entière
-    const s0 = Math.max(0, (first - 1) * h), s1 = Math.min(a.length, (last + 1) * h + Math.round(.2 * SR)), b = Float32Array.from(a.subarray(s0, s1));
+    const s0 = Math.max(0, (first - 1) * h), s1 = Math.min(a.length, (last + 1) * h + Math.round(.2 * SR));
+    // voix qui s'arrête sur la fin d'un mot (fichier sans silence après) : on garde tout le mot, fondu très court, et un peu de silence après
+    const chaud = a.length - (last + 1) * h < Math.round(.2 * SR), b = new Float32Array(s1 - s0 + (chaud ? Math.round(.25 * SR) : 0)); b.set(a.subarray(s0, s1));
     // parties calmes (inspiration au début, fin douce) : elles comptent dans la pause entre deux morceaux
     let on = first; while (on < last && e[on] < ref * .1) on++;
     let off = last; while (off > on && e[off] < ref * .1) off--;
     b.lead = Math.max(0, on * h - s0) / SR; b.tail = Math.max(0, s1 - (off + 1) * h) / SR;
     let sp = 0, cnt = 0; for (let k = first; k <= last; k++) if (e[k] > ref * .1) { sp += e[k] * e[k]; cnt++; }
     let g = .1 / Math.sqrt(sp / Math.max(1, cnt)), pk = 0; for (const v of b) pk = Math.max(pk, Math.abs(v)); g = Math.min(g, .7 / Math.max(pk, 1e-6));
-    const fi = Math.round((e[first] > ref * .1 ? .008 : .04) * SR), fo = Math.round(.12 * SR);  // morceau qui commence direct sur un mot : fondu court, pour garder l'attaque
-    for (let i = 0; i < b.length; i++) b[i] *= g * Math.min(1, i / fi, (b.length - 1 - i) / fo);
+    const fi = Math.round((e[first] > ref * .1 ? .008 : .04) * SR), fo = Math.round((chaud ? .02 : .12) * SR);  // morceau qui commence direct sur un mot : fondu court, pour garder l'attaque
+    const fin = s1 - s0; for (let i = 0; i < fin; i++) b[i] *= g * Math.min(1, i / fi, (fin - 1 - i) / fo);
     return b;
   }
   /* Fins de phrase (Sopro). Sopro finissait ses phrases sans redescendre : à la fin d'une réplique, la voix restait à mi-hauteur
