@@ -1,0 +1,38 @@
+# Compile une fois le serveur ZONOS3-Mini (Zyphra, MIT) pour les GPU NVIDIA de Colab, et le publie dans la release
+# « zonos-cuda » : le carnet colab/voix-zonos.ipynb le télécharge au lieu de le compiler (environ 20 min gagnées).
+name: zonos-cuda
+on:
+  workflow_dispatch:
+  push:
+    paths: [".github/workflows/zonos-cuda.yml"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    container: nvidia/cuda:12.4.1-devel-ubuntu22.04
+    steps:
+      - name: Outils
+        run: |
+          apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq git cmake curl build-essential ca-certificates > /dev/null
+          curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal -q
+          curl -fsSL -o /usr/local/bin/gh.tgz https://github.com/cli/cli/releases/download/v2.63.2/gh_2.63.2_linux_amd64.tar.gz
+          tar xzf /usr/local/bin/gh.tgz -C /usr/local --strip-components=1
+      - name: Sources (commit 77a3baf)
+        run: |
+          git clone -q https://github.com/Zyphra/zonos3-mini z && cd z && git checkout -q 77a3baf
+          git submodule update -q --init --depth 1 servers/ggml/ggml third_party/zyphra-textnorm
+      - name: Compilation (T4, A100, L4, A10)
+        run: |
+          export PATH=$HOME/.cargo/bin:$PATH
+          cd z/servers/ggml
+          cmake -B b -DGGML_CUDA=ON -DCMAKE_CUDA_ARCHITECTURES="75;80;86;89" -DCMAKE_BUILD_TYPE=Release
+          cmake --build b -j4 --target zonos3-server
+          mkdir -p /out && cp b/zonos3-server /out/ && find b/ggml -name 'libggml*.so*' -exec cp -P {} /out/ \;
+          ls -la /out && tar czf /zonos3-server-cuda.tar.gz -C /out .
+      - name: Publication
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete zonos-cuda -y --cleanup-tag -R ${{ github.repository }} || true
+          gh release create zonos-cuda /zonos3-server-cuda.tar.gz -R ${{ github.repository }} -t "Serveur ZONOS3-Mini CUDA" -n "Compilé par .github/workflows/zonos-cuda.yml depuis Zyphra/zonos3-mini (77a3baf), licence MIT. Utilisé par colab/voix-zonos.ipynb."
