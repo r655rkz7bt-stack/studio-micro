@@ -84,24 +84,30 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;border-radius:
 </div>
 <aside>
   <h1>Studio micro panthère</h1>
-  <p class="n">Version du 17/12 à 01:40</p>
+  <p class="n">Version du 17/12 à 12:18</p>
   <p class="intro">Une minute de visualisation de manifestation : la personne est déjà dans la vie qu’elle veut et vit une scène précise, avec des pauses pour ajouter ses détails. Tu copies le prompt, tu le colles dans une IA, tu recolles sa réponse ici : le studio fait la voix, le montage, les sous-titres, la panthère, les rayures et la musique, et sort la vidéo.</p>
 
-  <section><h2>1. Le prompt</h2>
+  <section><h2>1. La voix</h2>
+    <p class="n" id="zSt" role="status"></p>
+    <div class="file"><input type="file" id="fVoix" accept="audio/*,video/*"><span>L’extrait de la voix à cloner (10 à 30 s, une seule voix, sans musique). Gardé dans ce navigateur. Seulement une voix dont tu as l’accord.</span></div>
+    <div class="row"><a class="btn" href="https://colab.research.google.com/github/r655rkz7bt-stack/studio-micro/blob/main/colab/voix-zonos.ipynb" target="_blank" rel="noopener">Ouvrir le carnet Colab</a><button id="zOff">Revenir à la voix Nuit</button></div>
+  </section>
+
+  <section><h2>2. Le prompt</h2>
     <div class="ep"><label for="nb">Vidéos dans le lot</label><input type="number" id="nb" min="1" max="10" value="1"></div>
     <div class="row"><button id="cpPrompt" class="main">Copier le prompt</button></div>
     <textarea id="promptOut" rows="5" readonly hidden aria-label="Le prompt à copier"></textarea>
     <p class="n" id="pst" role="status"></p>
   </section>
 
-  <section><h2>2. La réponse de l’IA</h2>
+  <section><h2>3. La réponse de l’IA</h2>
     <textarea id="rep" rows="4" placeholder="Colle ici la réponse de l’IA (le bloc JSON)."></textarea>
     <p class="n" id="mst" role="status"></p>
     <div class="vids" id="vids"></div>
   </section>
 
-  <section><h2>3. La vidéo</h2>
-    <p class="n" id="vst" role="status">La voix « Nuit » est générée sur cet appareil, sans compte ni crédits. La première fois, le modèle se télécharge (environ 230 Mo), puis il reste en mémoire.</p>
+  <section><h2>4. La vidéo</h2>
+    <p class="n" id="vst" role="status">La voix choisie en 1 est générée quand tu écoutes ou crées la vidéo.</p>
     <div class="prog" id="vprog" hidden><i></i></div>
     <div class="row"><button id="exp" class="main">Créer la vidéo</button><button id="expAll">Créer tout le lot</button><button id="stop" hidden>Arrêter</button></div>
     <div class="prog" id="prog" hidden><i></i></div><p class="n" id="xst" role="status"></p>
@@ -111,19 +117,13 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;border-radius:
     <p class="n">En publiant sur TikTok et Instagram, coche « contenu généré par IA » : la voix est une voix de synthèse.</p>
   </section>
 
-  <section><h2>4. Les musiques</h2>
+  <section><h2>5. Les musiques</h2>
     <p class="n" id="iMus">Chargement de la liste…</p>
     <div class="file"><input type="file" id="fMus" multiple><span>Ou ajoute des musiques de cet appareil (gardées dans ce navigateur).</span></div>
     <div class="f"><label for="mv">Musique sous la voix</label><input type="range" id="mv" min="-24" max="-6" step="1" value="-14"><output id="omv"></output></div>
   </section>
 
-  <section><h2>6. La voix clonée (ZONOS sur Colab)</h2>
-    <p class="n" id="zSt" role="status"></p>
-    <div class="file"><input type="file" id="fVoix" accept="audio/*,video/*"><span>L’extrait de la voix à cloner (10 à 30 s, une seule voix, sans musique). Gardé dans ce navigateur. Seulement une voix dont tu as l’accord.</span></div>
-    <div class="row"><a class="btn" href="https://colab.research.google.com/github/r655rkz7bt-stack/studio-micro/blob/main/colab/voix-zonos.ipynb" target="_blank" rel="noopener">Ouvrir le carnet Colab</a><button id="zOff">Revenir à la voix Nuit</button></div>
-  </section>
-
-  <section><h2>5. L’historique</h2>
+  <section><h2>6. L’historique</h2>
     <p class="n" id="iHist"></p>
     <ul class="hist" id="hist"></ul>
     <div class="row"><button id="hExp">Exporter</button><label class="file"><input type="file" id="hImp" accept=".json,application/json" hidden><span role="button" tabindex="0" id="hImpB" style="border:1px solid var(--line);border-radius:12px;padding:9px 14px;cursor:pointer;color:var(--ink)">Importer</span></label></div>
@@ -440,7 +440,7 @@ async function zPost(path,body){let r;
   try{r=await fetch(ZON.url+path,{method:"POST",headers:{"Content-Type":"application/json","X-TTS-Session-ID":"studio-micro"},body:JSON.stringify(body)})}
   catch(e){throw new Error("le serveur Colab ne répond pas : relance le carnet et clique le nouveau lien qu’il affiche")}
   if(!r.ok)throw new Error("serveur de voix, erreur "+r.status+" : "+(await r.text()).slice(0,200));return r}
-async function zClip(){const c=await IDB.get("zonos-clip");if(!c)throw new Error("choisis d’abord l’extrait de la voix (section 6)");return c}
+async function zClip(){const c=await IDB.get("zonos-clip");if(!c)throw new Error("choisis d’abord l’extrait de la voix (section 1)");return c}
 async function direZ(text){const c=await zClip(),key="zonos|"+c.id+"|"+VIF+"|"+text;try{const k=await IDB.get(key);if(k)return new Float32Array(k)}catch(e){}
   for(let essai=0;;essai++){
     if(!ZON.spk)ZON.spk=(await (await zPost("/v2/speakers",{speaker_audio_base64:b64(c.ab),label:"voix"})).json()).id;
@@ -589,7 +589,7 @@ async function montre(reset){stopPlay();mkPlan();poseVoix();texts();
   try{await chargeMusique(V.mus)}catch(e){console.warn(e);A.mus=null}
   $("leg").value=V.legende;if(reset)pos=0;render(pos=Math.min(pos,PL.L));relevel();showVids()}
 async function choisir(i){CUR=i;V=VIDS[i];if(!V.mus)V.mus=choisirMusique(V);await montre(true);
-  stV(V.voix?`Voix prête : ${fmt(PL.L)} au total.`:`La voix sera générée sur cet appareil quand tu écoutes ou crées la vidéo. Durée estimée : ${fmt(PL.L)}.`)}
+  stV(V.voix?`Voix prête : ${fmt(PL.L)} au total.`:`La voix sera générée quand tu écoutes ou crées la vidéo. Durée estimée : ${fmt(PL.L)}.`)}
 function showVids(){const box=$("vids");box.textContent="";VIDS.forEach((v,i)=>{const b=document.createElement("button"),t=document.createElement("b"),s=document.createElement("span");
   t.textContent=v.titre;t.style.fontWeight="500";s.textContent=(v.fait?"créée · ":"")+(v.mus?sansExt(v.mus.nom)+" · ":"")+CHEMINS[v.chemin].toLowerCase();b.append(t,s);b.setAttribute("aria-pressed",i===CUR);b.onclick=()=>choisir(i);box.append(b)})}
 async function creer(v){await choisir(VIDS.indexOf(v));await prepare(v);

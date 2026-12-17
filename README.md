@@ -2,7 +2,7 @@
 
 **Ouvrir le studio : https://r655rkz7bt-stack.github.io/studio-micro/**
 
-**Voix clonée (ZONOS3-Mini sur Colab) : https://colab.research.google.com/github/r655rkz7bt-stack/studio-micro/blob/main/colab/voix-zonos.ipynb** : lance le carnet, clique le lien qu’il affiche, le studio s’ouvre branché sur la voix. L’extrait de la voix se choisit dans le studio (section 6).
+**Voix clonée (ZONOS3-Mini sur Colab) : https://colab.research.google.com/github/r655rkz7bt-stack/studio-micro/blob/main/colab/voix-zonos.ipynb** : lance le carnet, clique le lien qu’il affiche, le studio s’ouvre branché sur la voix. L’extrait de la voix se choisit dans le studio (section 1).
 
 Studio de micro-visualisations de manifestation (vidéos d'une minute pour TikTok et Instagram), publié par GitHub Pages.
 
