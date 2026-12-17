@@ -8,7 +8,7 @@ Studio de micro-visualisations de manifestation (vidéos d'une minute pour TikTo
 
 1. **Copier le prompt** et le coller dans une IA (Claude, ChatGPT, Gemini).
 2. Recoller sa réponse (le bloc JSON) dans le studio.
-3. **Créer la vidéo** : la voix est générée sur l'appareil, puis le studio monte la panthère, les rayures, les sous-titres et la musique, et télécharge le MP4.
+3. **Créer la vidéo** : la voix clonée est générée par le serveur Colab, puis le studio monte la panthère, les rayures, les sous-titres et la musique, et télécharge le MP4.
 
 Les musiques de fond vont dans `musiques/`. L'historique des vidéos fabriquées reste dans le navigateur (bouton Exporter pour le garder).
 
@@ -18,7 +18,6 @@ Ce dossier est construit depuis le dépôt du projet (`tiktok/studio-micro/build
 
 ## Licences
 
-- Voix : modèle Sopro v2 Turbo (`samuel-vitorino/sopro-v2-turbo-onnx`) et librairie `@soprotts/onnx-web`, Apache-2.0 (`sopro/LICENSE-2.0.txt`). Moteur ONNX Runtime Web, MIT.
 - `vendor/mp4-muxer.js` : MIT (`vendor/mp4-muxer-LICENSE`).
 - `voix/` : page et moteur web ZONOS3-Mini de Zyphra, MIT (`voix/LICENSE-zyphra.txt`). Poids du modèle chargés depuis `Zyphra/ZONOS3-Mini` sur Hugging Face, Apache-2.0.
 - `colab/voix-zonos.ipynb` et `.github/workflows/zonos-cuda.yml` : serveur ggml de ZONOS3-Mini (Zyphra/zonos3-mini, MIT), compilé pour les GPU de Colab ; tunnel Cloudflare (`cloudflared`, Apache-2.0).
