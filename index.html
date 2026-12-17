@@ -84,7 +84,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;border-radius:
 </div>
 <aside>
   <h1>Studio micro panthère</h1>
-  <p class="n">Version du 17/12 à 14:43</p>
+  <p class="n">Version du 17/12 à 14:57</p>
   <p class="intro">Une minute de visualisation de manifestation : la personne est déjà dans la vie qu’elle veut et vit une scène précise, avec des pauses pour ajouter ses détails. Tu copies le prompt, tu le colles dans une IA, tu recolles sa réponse ici : le studio fait la voix, le montage, les sous-titres, la panthère, les rayures et la musique, et sort la vidéo.</p>
 
   <section><h2>1. La voix</h2>
@@ -214,15 +214,19 @@ const rand=(a,b)=>a+(b-a)*Math.random();
 const ryNorm=r=>{const num=(v,d)=>{v=+v;return isFinite(v)?v:d};return r&&typeof r==="object"
   ?{graine:Math.round(clamp(num(r.graine,7),1,9999)),vitesse:r1(clamp(num(r.vitesse,1),.3,2)),ondulation:r1(clamp(num(r.ondulation,1),0,2)),montee:r1(clamp(num(r.montee,.5),0,1.5)),src:"ia"}
   :{graine:Math.floor(rand(1,9999)),vitesse:r1(rand(.7,1.3)),ondulation:r1(rand(.5,1.3)),montee:r1(rand(.2,.9)),src:"hasard"}};
-const INTROS=[[["Garde les yeux ouverts, ou ferme-les.",.5],["On va visualiser un moment de ta vie future, celle où tu as déjà tout réussi.",1.2]],
-  [["Prends une minute pour toi.",.5],["Tu vas vivre un moment de la vie que tu manifestes, comme s'il était déjà là.",1.2]]];
+// phrases d'entrée choisies par Etienne le 2026-12-17 (« vraiment bien » : les deux dernières ; « pas mal » : les trois premières)
+const INTROS=[[["Une minute pour manifester la vie que tu veux.",1.2]],
+  [["Manifeste ta vie de rêve, comme si elle était déjà là.",1.2]],
+  [["Manifestons ensemble : ta vie réussie commence maintenant.",1.2]],
+  [["Une minute pour manifester.",.5],["Vois ta vie telle que tu la veux.",1.2]],
+  [["C'est l'heure de manifester la femme que tu deviens.",1.2]]];
 function normVideo(o,k){if(!o||typeof o!=="object")return null;const num=(v,d)=>{v=+v;return isFinite(v)?v:d};
   const lignes=(Array.isArray(o.lignes)?o.lignes:[]).map(l=>typeof l==="string"?{texte:l}:l||{}).map(l=>({t:cleanText(l.texte??l.t),p:clamp(num(l.pause??l.p,2),.5,9),fort:!!l.fort})).filter(l=>l.t);
   if(!lignes.length)return null;
   if(!lignes.some(l=>l.fort)){const j=lignes.findIndex(l=>/^(je|j['’])/i.test(l.t));if(j>=0)lignes[j].fort=true}
   const titre=cleanText(o.titre)||cleanText(o.scene)||"Visualisation "+(k+1),ks=Object.keys(CHEMINS);
-  // la mise en situation, avant la scène (choix d'Etienne, 2026-12-17) : deux entrées qui alternent selon le titre, toujours la même pour une vidéo donnée
-  lignes.unshift(...INTROS[[...titre].reduce((h,c)=>h+c.charCodeAt(0),0)%INTROS.length].map(([t,p])=>({t,p,fort:false})));
+  // la mise en situation, avant la scène (choix d'Etienne, 2026-12-17) : cinq entrées qui alternent selon le titre, toujours la même pour une vidéo donnée
+  lignes.unshift(...INTROS[[...titre].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261)%INTROS.length].map(([t,p])=>({t,p,fort:false})));
   return{titre,scene:cleanText(o.scene)||titre,accroche:(cleanText(o.accroche)||titre).slice(0,140),lignes,musique:cleanText(o.musique),
     chemin:CHEMINS[o.chemin]?o.chemin:ks[Math.floor(Math.random()*ks.length)],rayures:ryNorm(o.rayures),
     legende:String(o.legende||"").trim()||`Visualisation de manifestation d’une minute : ${titre}\n\n#manifestation #visualisation #loidelattraction`,voix:null,mus:null,fait:false}}
