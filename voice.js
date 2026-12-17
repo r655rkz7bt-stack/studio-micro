@@ -48,7 +48,8 @@
      - fin : on coupe 200 ms après le dernier son, même très faible, avec un fondu de 120 ms. Le modèle reprenait
        souvent son souffle après la dernière syllabe et s'arrêtait au milieu : ce souffle coupé est retiré ;
      - niveau : parole ramenée à -20 dB, crête limitée à 0,7 (la voix saturait). */
-  function trim(a) {
+  function trim(a, sr) {
+    const SR = sr || 24000;   // le studio micro passe 44100 (voix ZONOS sans perte d'aigus)
     const h = Math.round(.02 * SR), n = Math.floor(a.length / h), e = new Float32Array(n);
     for (let k = 0; k < n; k++) { let s2 = 0; for (let i = k * h; i < (k + 1) * h; i++) s2 += a[i] * a[i]; e[k] = Math.sqrt(s2 / h); }
     const ref = Float32Array.from(e).sort()[Math.floor(n * .95)] || 0; if (!ref) return a;
