@@ -84,7 +84,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;border-radius:
 </div>
 <aside>
   <h1>Studio micro panthère</h1>
-  <p class="n">Version du 17/12 à 12:41</p>
+  <p class="n">Version du 17/12 à 13:14</p>
   <p class="intro">Une minute de visualisation de manifestation : la personne est déjà dans la vie qu’elle veut et vit une scène précise, avec des pauses pour ajouter ses détails. Tu copies le prompt, tu le colles dans une IA, tu recolles sa réponse ici : le studio fait la voix, le montage, les sous-titres, la panthère, les rayures et la musique, et sort la vidéo.</p>
 
   <section><h2>1. La voix</h2>
@@ -313,25 +313,29 @@ const cv=$("c"),g=cv.getContext("2d");
 function render(T){if(!PL||!DV)return;const{A:FA,B:FB,e}=segAt(T),AA=LY.map(l=>l.a(T)),ON=LY.filter((l,k)=>AA[k]>0).map(l=>[l.m,l.a(T)]),p=spread(T),b=bAt(T),gl=glowAt(T),PA=.6*(1+.35*gl);
   g.fillStyle=rgb(BG);g.fillRect(0,0,W,H);
   const bk=new Map();
-  for(let j=0,n=0;j<ROWS;j++)for(let i=0;i<COLS;i++,n++){if(FA.body[n]||FB.body[n])continue;if(j===PR&&i>=PC0&&i<=PC1)continue;
+  for(let j=0,n=0;j<ROWS;j++)for(let i=0;i<COLS;i++,n++){
+    // le fond sous la panthère s'efface et revient en fondu, au même rythme qu'elle (sinon il clignote au début et à la fin d'un raccord)
+    const vb=(FA.body[n]?0:1-e)+(FB.body[n]?0:e);if(vb<.01)continue;if(j===PR&&i>=PC0&&i<=PC1)continue;
     let ex=0;for(const[mm,aa]of ON)if(mm[n]&&aa>ex)ex=aa;if(ex>.97)continue;
     const hg=FA.HG[n]+(FB.HG[n]-FA.HG[n])*e,hp=FA.HP[n]+(FB.HP[n]-FA.HP[n])*e,s=p>0?stripes(n,b,p,T)*TEX[n]*hp:0;
-    const sq=Math.round(clamp(s)*15),hq=Math.round(hg*6),eq=Math.round((1-ex)*4),key=sq*100+hq*10+eq;if(!eq||(!sq&&!hq))continue;
+    const sq=Math.round(clamp(s)*15),hq=Math.round(hg*6),eq=Math.round((1-ex)*vb*9),key=sq*100+hq*10+eq;if(!eq||(!sq&&!hq))continue;
     let q=bk.get(key);if(!q){q=new Path2D();bk.set(key,q)}const x=PX(i),y=PY(j);q.moveTo(x-ARM,y);q.lineTo(x+ARM,y);q.moveTo(x,y-ARM);q.lineTo(x,y+ARM)}
   g.lineWidth=LW;g.lineCap="butt";
-  for(const[key,q]of bk){const sq=(key/100|0)/15,hq=((key/10|0)%10)/6,eq=(key%10)/4;g.strokeStyle=rgb(BG.map((z,k)=>z+eq*((LIN[k]-z)*FOND_A*hq*(1-sq)+(ORA[k]-z)*PA*sq)));g.stroke(q)}
+  for(const[key,q]of bk){const sq=(key/100|0)/15,hq=((key/10|0)%10)/6,eq=(key%10)/9;g.strokeStyle=rgb(BG.map((z,k)=>z+eq*((LIN[k]-z)*FOND_A*hq*(1-sq)+(ORA[k]-z)*PA*sq)));g.stroke(q)}
   // la ligne de progression : des croix de la grille, plus claires, qui s'allument en ambre de gauche à droite
   {const on=new Path2D(),off=new Path2D(),f=T/PL.L;for(let i=PC0;i<=PC1;i++){const q=(i-PC0)/(PC1-PC0)<=f?on:off,x=PX(i),y=PY(PR);q.moveTo(x-ARM,y);q.lineTo(x+ARM,y);q.moveTo(x,y-ARM);q.lineTo(x,y+ARM)}
     g.strokeStyle=rgb(BG.map((z,k)=>z+(LIN[k]-z)*.3));g.stroke(off);g.strokeStyle=rgb(BG.map((z,k)=>z+(ORA[k]-z)*.85));g.stroke(on)}
   // la panthère, en fondu d'une image du clip à la suivante
-  const pk=new Map(),put=(col,a)=>{const key=rgb(BG.map((z,k)=>z+(col[k]-z)*a));let q=pk.get(key);if(!q){q=new Path2D();pk.set(key,q)}return q};
+  // chaque couleur garde sa force : les traits faibles passent dessous, sinon une croix qui s'éteint cache celle qui brille (clignotement des raccords)
+  const pk=new Map(),put=(col,a)=>{const key=rgb(BG.map((z,k)=>z+(col[k]-z)*a));let q=pk.get(key);if(!q){q={p:new Path2D(),a};pk.set(key,q)}return q.p};
   const arms=(q,x,y,v)=>{const a=v>15?15:v;if(a&1){q.moveTo(x,y);q.lineTo(x-ARM,y)}if(a&2){q.moveTo(x,y);q.lineTo(x+ARM,y)}if(a&4){q.moveTo(x,y);q.lineTo(x,y-ARM)}if(a&8){q.moveTo(x,y);q.lineTo(x,y+ARM)}};
   const kB=onHer(T),col=(sv,k,F)=>{if(sv<=16)return PAL[sv];const r=F.st?F.st[k]:ISR[sv];return r&&kB>0?lin_(HON[sv],ramp(...PEL.RAY,((sv-17)&31)/31),kB):HON[sv]};
   const lum=(.9+.1*(T<PL.TB?.5:b))*(1+.06*gl);
   for(let k=0;k<N;k++){const sa=FA.s[k],sb=FB.s[k];if(!sa&&!sb)continue;const x=PX(k%C),ar=v=>v>15?15:v,ja=((k/C)|0)+FA.R,jb=((k/C)|0)+FB.R;
-    if(sa&&sb&&ja===jb&&ar(sa)===ar(sb)){arms(put(lin_(col(sa,k,FA),col(sb,k,FB),e),lum),x,PY(ja),sa);continue}
+    if(sa&&sb&&ja===jb){const ma=ar(sa),mb=ar(sb),cm=ma&mb;   // les bras communs se fondent ; les autres s'allument ou s'éteignent
+      if(cm)arms(put(lin_(col(sa,k,FA),col(sb,k,FB),e),lum),x,PY(ja),cm);if(ma&~mb)arms(put(col(sa,k,FA),lum*(1-e)),x,PY(ja),ma&~mb);if(mb&~ma)arms(put(col(sb,k,FB),lum*e),x,PY(jb),mb&~ma);continue}
     if(sa)arms(put(col(sa,k,FA),lum*(1-e)),x,PY(ja),sa);if(sb)arms(put(col(sb,k,FB),lum*e),x,PY(jb),sb)}
-  for(const[c,q]of pk){g.strokeStyle=c;g.stroke(q)}
+  for(const[c,q]of[...pk].sort((u,v)=>u[1].a-v[1].a)){g.strokeStyle=c;g.stroke(q.p)}
   g.textBaseline="alphabetic";LY.forEach((l,k)=>{const a=AA[k];if(a<=0)return;
     l.L.forEach(ln=>ln.words.forEach(w=>{g.font=w.f;g.fillStyle=`rgba(${w.k?AM:IV},${(a*(typeof l.op==="function"?l.op(T):l.op)).toFixed(3)})`;g.fillText(w.w,w.x,ln.y)}));
     if(l.mk){g.font=l.mk.f;g.fillStyle=`rgba(${AM},${(a*.9).toFixed(3)})`;g.fillText("×",l.mk.x,l.mk.y)}});
