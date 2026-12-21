@@ -84,7 +84,7 @@ a.btn{display:inline-flex;align-items:center;text-decoration:none;border-radius:
 </div>
 <aside>
   <h1>Studio micro panthère</h1>
-  <p class="n">Version du 19/12 à 15:21</p>
+  <p class="n">Version du 21/12 à 14:46</p>
   <p class="intro">Une minute de visualisation de manifestation : la personne est déjà dans la vie qu’elle veut et vit une scène précise, avec des pauses pour ajouter ses détails. Tu copies le prompt, tu le colles dans une IA, tu recolles sa réponse ici : le studio fait la voix, le montage, les sous-titres, la panthère, les rayures et la musique, et sort la vidéo.</p>
 
   <section><h2>1. La voix</h2>
@@ -429,6 +429,8 @@ const VIF="qwen3-0.6B";   // dans la clé du cache : les phrases dites par l'anc
 const finDb=x=>{const h=Math.round(SR*.02),n=Math.floor(x.length/h),e=[];for(let k=0;k<n;k++){let s=0;for(let i=k*h;i<(k+1)*h;i++)s+=x[i]*x[i];e.push(Math.sqrt(s/h))}
   const ref=[...e].sort((a,b)=>a-b)[Math.floor(n*.95)]||1e-9;return n?20*Math.log10(e[n-1]/ref+1e-9):-200};
 const ZK="studio-micro-zonos",ZON={url:null,spk:null};
+// ?robot : page pilotée par le robot des méditations, qui repasse le son en AAC avec ffmpeg
+const ROBOT=new URLSearchParams(location.search).has("robot");
 try{const q=new URLSearchParams(location.search).get("zonos");if(q){localStorage.setItem(ZK,q.replace(/\/+$/,""));history.replaceState(null,"",location.pathname)}ZON.url=localStorage.getItem(ZK)}catch(e){}
 // un fichier audio ou vidéo en mono, à la fréquence voulue, coupé à max secondes
 async function pcmDe(ab,rate,max=1e9){const d=await new OfflineAudioContext(1,1,rate).decodeAudioData(ab),n=Math.min(d.length,Math.round(max*rate)),x=new Float32Array(n);
@@ -554,15 +556,16 @@ async function niveau(T){let mdb=0;try{const L_=await loudness(T);if(L_>-60)mdb=
 async function encoder(T,onP){if(!window.VideoEncoder||!window.AudioEncoder||!window.Mp4Muxer)return null;
   const fps=30,sr=48000,vbr=8e6;let vc=null,au=null;
   for(const c of["avc1.640028","avc1.4d0028","avc1.42e028"]){try{if((await VideoEncoder.isConfigSupported({codec:c,width:W,height:H,bitrate:vbr,framerate:fps})).supported){vc=c;break}}catch(e){}}
-  // AAC seulement : l'Opus dans un MP4 est muet sur iPhone, Mac (QuickTime) et dans certaines applis ; sans AAC, on enregistre en temps réel
-  for(const[c,m]of[["mp4a.40.2","aac"]]){try{if((await AudioEncoder.isConfigSupported({codec:c,sampleRate:sr,numberOfChannels:2,bitrate:192000,aac:{format:"aac"}})).supported){au=[c,m];break}}catch(e){}}
+  // AAC : l'Opus dans un MP4 est muet sur iPhone, Mac (QuickTime) et dans certaines applis ; sans AAC, on enregistre en temps réel.
+  // Le robot (Chromium sans AAC) prend l'Opus : pas de temps réel, donc pas d'image figée ; il repasse le son en AAC après.
+  for(const[c,m]of[["mp4a.40.2","aac"],...(ROBOT?[["opus","opus"]]:[])]){try{if((await AudioEncoder.isConfigSupported({codec:c,sampleRate:sr,numberOfChannels:2,bitrate:192000,aac:{format:"aac"}})).supported){au=[c,m];break}}catch(e){}}
   if(!vc||!au)return null;
   onP(0,"Mixage du son…");const mdb=await niveau(T),oc=new OfflineAudioContext(2,Math.ceil(T*sr),sr);graph(oc,[oc.destination],0,mdb,T);const ab=await oc.startRendering();
   {let pk=0;const d=ab.getChannelData(0);for(let i=0;i<d.length;i+=64)pk=Math.max(pk,Math.abs(d[i]));if(pk<1e-3)throw new Error("le son du mixage est vide (voix et musique)")}
   const target=new Mp4Muxer.ArrayBufferTarget(),mux=new Mp4Muxer.Muxer({target,video:{codec:"avc",width:W,height:H,frameRate:fps},audio:{codec:au[1],numberOfChannels:2,sampleRate:sr},fastStart:"in-memory",firstTimestampBehavior:"offset"});
   let err=null;const ve=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:e=>err=e});ve.configure({codec:vc,width:W,height:H,bitrate:vbr,framerate:fps,avc:{format:"avc"}});
   // AAC brut (pas ADTS) ; si le navigateur ne donne pas la config du décodeur (vu sur Safari), on écrit la nôtre : AAC-LC, 48 kHz, stéréo
-  let cfg=false;const ae=new AudioEncoder({output:(c,m)=>{if(!cfg){cfg=true;m={...m,decoderConfig:{codec:"mp4a.40.2",sampleRate:sr,numberOfChannels:2,...(m&&m.decoderConfig),description:(m&&m.decoderConfig&&m.decoderConfig.description)||new Uint8Array([0x11,0x90])}}}mux.addAudioChunk(c,m)},error:e=>err=e});
+  let cfg=false;const ae=new AudioEncoder({output:(c,m)=>{if(!cfg&&au[1]==="aac"){cfg=true;m={...m,decoderConfig:{codec:"mp4a.40.2",sampleRate:sr,numberOfChannels:2,...(m&&m.decoderConfig),description:(m&&m.decoderConfig&&m.decoderConfig.description)||new Uint8Array([0x11,0x90])}}}mux.addAudioChunk(c,m)},error:e=>err=e});
   ae.configure({codec:au[0],sampleRate:sr,numberOfChannels:2,bitrate:192000,aac:{format:"aac"}});
   const c0=ab.getChannelData(0),c1=ab.getChannelData(1),FR=1024;
   for(let i=0;i<ab.length;i+=FR){const k=Math.min(FR,ab.length-i),d=new Float32Array(k*2);d.set(c0.subarray(i,i+k),0);d.set(c1.subarray(i,i+k),k);const x=new AudioData({format:"f32-planar",sampleRate:sr,numberOfFrames:k,numberOfChannels:2,timestamp:Math.round(i*1e6/sr),data:d});ae.encode(x);x.close()}
